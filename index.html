@@ -449,6 +449,7 @@ document.getElementById('demoSubmitBtn').addEventListener('click', function () {
 
   // ---- 组装 CSV（只记录被试实际看到的分支；没填的字段为空）----
   var cols = [
+    ['trial_type', 'demographics'],
     ['subject', subjectID],
     ['version', version],
     ['task_order', tasks.join('->')],
