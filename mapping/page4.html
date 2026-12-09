@@ -94,7 +94,7 @@
         });
 
         continueButton.addEventListener('click', function () {
-            window.location.href = 'exp-demo.html';
+            window.parent.postMessage({ action: 'start-main-task' }, '*');
         });
 
         backBtn.addEventListener('click', function() {
