@@ -32,7 +32,7 @@
                 <button id="backBtn" class="confirm-button">&lt; 返回 &gt;</button>
             </div>
             <div class="right-button">
-                <a href="exp-demo.html" id="continueBtn" class="continue-button" style="display: block;"><b>点击</b> &lt; 继续 &gt; 开始任务</a>
+                <button id="continueBtn" class="continue-button" style="display: block;"><b>点击</b> &lt; 继续 &gt; 开始任务</button>
             </div>
         </div>
 
@@ -45,6 +45,7 @@
             const backBtn = document.getElementById('backBtn');
 
             continueBtn.style.display = 'block';
+            continueBtn.addEventListener('click', function (event) { event.preventDefault(); window.parent.postMessage({ action: 'start-main-task' }, '*'); });
             backBtn.addEventListener('click', function() {
                 window.location.href = 'page4.html';
             });
