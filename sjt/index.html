@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>情境判断任务 D-SJT</title>
+
+<!-- 中文字体 -->
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap');
+  * { font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+</style>
+
+<!-- jsPsych 6.3.1（通过 jsDelivr CDN 加载，与悉尼服务器无关，不受其可用性影响） -->
+<script src="../flow.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspsych@6.3.1/jspsych.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspsych@6.3.1/plugins/jspsych-html-button-response.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspsych@6.3.1/plugins/jspsych-fullscreen.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/jspsych@6.3.1/css/jspsych.css" rel="stylesheet" type="text/css" />
+
+<style>
+  body { background: #f7f7f9; }
+  .jspsych-content { max-width: 720px; }
+
+  .sjt-bg-box {
+    background: #eef3fb;
+    border-left: 4px solid #2E5395;
+    padding: 16px 20px;
+    text-align: left;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    font-size: 18px;
+    line-height: 1.7;
+  }
+  .sjt-context-box {
+    background: #ffffff;
+    border: 1px solid #ddd;
+    padding: 18px 22px;
+    text-align: left;
+    border-radius: 6px;
+    margin-bottom: 12px;
+    font-size: 18px;
+    line-height: 1.8;
+  }
+  .sjt-question {
+    font-weight: bold;
+    font-size: 19px;
+    margin-top: 16px;
+    margin-bottom: 10px;
+    text-align: left;
+  }
+  .sjt-feedback-box {
+    background: #fff8e6;
+    border: 1px solid #f0d999;
+    padding: 20px 24px;
+    text-align: left;
+    border-radius: 6px;
+    font-size: 18px;
+    line-height: 1.8;
+    margin-bottom: 10px;
+  }
+
+  /* ---- 选项按钮：统一左对齐、统一宽度、开头对齐 ---- */
+  #sjt-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .sjt-option-btn {
+    box-sizing: border-box;
+    width: 100%;
+    text-align: left;
+    white-space: normal;
+    padding: 12px 16px;
+    font-size: 17px;
+    line-height: 1.6;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background: #ffffff;
+    cursor: pointer;
+    display: block;
+  }
+  .sjt-option-btn:hover {
+    background: #f2f6fc;
+    border-color: #9db4d6;
+  }
+  .sjt-option-btn.sjt-selected {
+    background: #dce6f1;
+    border-color: #2E5395;
+    font-weight: bold;
+  }
+  #sjt-confirm-btn {
+    padding: 10px 28px;
+    font-size: 16px;
+    border-radius: 6px;
+  }
+  #sjt-confirm-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* jsPsych 内置按钮（背景介绍页、反馈页的"继续"按钮）也保持一致风格 */
+  .jspsych-btn {
+    padding: 10px 24px;
+    font-size: 16px;
+    border-radius: 6px;
+  }
+</style>
+</head>
+
+<body></body>
+
+<script>
+
+//======================================================
+// 0. 基本参数
+//======================================================
+var urlParams = new URLSearchParams(window.location.search);
+var subjectID = Flow.subject || jsPsych.randomization.randomID(10);
+
+// 当前页面该呈现哪一个情境：由 flow.js 根据 version 和 step 决定（SJT1 / SJT2 / SJT3）。
+// 单独测试页面时（没有 version/step），可以用 ?scenario=2 指定情境，默认第 1 个。
+var taskKey = Flow.currentTask() || ('SJT' + (urlParams.get('scenario') || '1'));
+var scenarioNo = parseInt(taskKey.replace('SJT', ''), 10);
+if (!(scenarioNo >= 1 && scenarioNo <= 3)) { scenarioNo = 1; }
+var DATAPIPE_EXPERIMENT_ID = "fJAbhqsybaBa";
+
+//==== DATAPIPE-HELPER-START ====
+// ---- 保存到 DataPipe：带超时与重试，并把服务器返回的拒绝原因打印到浏览器 Console ----
+var DP_TIMEOUT_MS = 8000;   // 单次请求最长等待时间（毫秒）
+var DP_MAX_ATTEMPTS = 3;    // 网络失败、超时或服务器 5xx 时最多尝试次数
+function saveToDataPipe(filename, csvContent, done) {
+  var attempts = 0, finished = false;
+  function finish(ok) { if (!finished) { finished = true; done(ok); } }
+  function retryOrFinish(delayMs) {
+    if (attempts < DP_MAX_ATTEMPTS) { setTimeout(attempt, delayMs * attempts); } else { finish(false); }
+  }
+  function attempt() {
+    attempts++;
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, DP_TIMEOUT_MS) : null;
+    fetch("https://pipe.jspsych.org/api/data/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "*/*" },
+      body: JSON.stringify({ experimentID: DATAPIPE_EXPERIMENT_ID, filename: filename, data: csvContent }),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (resp) {
+      if (timer) clearTimeout(timer);
+      return resp.text().then(function (body) {
+        if (resp.ok) {
+          console.log('DataPipe 保存成功：', filename);
+          finish(true);
+        } else {
+          console.error('DataPipe 拒绝了这次提交（HTTP ' + resp.status + '）：', body);
+          if (resp.status >= 500) { retryOrFinish(1000); } else { finish(false); }
+        }
+      });
+    }).catch(function (err) {
+      if (timer) clearTimeout(timer);
+      console.error('DataPipe 请求失败（网络问题或超时）：', err);
+      retryOrFinish(1000);
+    });
+  }
+  attempt();
+}
+//==== DATAPIPE-HELPER-END ====
+
+// 获取被试 IP（与 mapping / inference 插件使用同一个接口）。异步获取，失败则留空，不影响任务进行。
+var userIP = '';
+fetch('https://api.ipify.org?format=json')
+  .then(function (r) { return r.json(); })
+  .then(function (d) { userIP = d.ip || ''; })
+  .catch(function () { userIP = ''; });
+
+// 说明：结构化推理状态标签不再单独出题询问被试，
+// 而是直接从决策题里被试实际选择的字母（chosen_letter）反推得到——
+// 见下方 REASONING_LABEL_MAP 对照表，以及 saveData() 里的具体用法。
+
+//======================================================
+// 1. 自定义 jsPsych 插件：sjt-forced-choice
+//    用于 SJT 决策题 和 结构化推理状态标签题，两者共用同一套交互逻辑：
+//    - 选项文字顺序随机打乱，但字母（A/B/C/D）只记录在后台数据里，绝不显示给被试
+//    - 点击某个选项只是"选中"（高亮），不会立即结束该题，被试可以反复更改选择
+//    - 必须点击"确认选择"才会真正提交、进入下一题
+//    - 全程记录：每个选项的悬停（hover）次数与时长、选择被更改的次数（switch_count）、
+//      完整的交互事件序列（interaction_log），全部是后台记录，界面上不会有任何体现
+//======================================================
+jsPsych.plugins['sjt-forced-choice'] = (function () {
+  var plugin = {};
+
+  plugin.info = {
+    name: 'sjt-forced-choice',
+    parameters: {
+      context_html:  { type: jsPsych.plugins.parameterType.HTML_STRING, default: '' },
+      question_html: { type: jsPsych.plugins.parameterType.HTML_STRING, default: '你会怎么做？' },
+      options:       { type: jsPsych.plugins.parameterType.OBJECT, default: undefined }, // [{letter, text, feedback?}, ...]
+      confirm_label: { type: jsPsych.plugins.parameterType.STRING, default: '确认选择' }
+    }
+  };
+
+  plugin.trial = function (display_element, trial) {
+    var shuffled = jsPsych.randomization.shuffle(trial.options.slice());
+    var selectedIndex = null;
+    var switchCount = 0;
+    var interactionLog = [];   // {event, option_index, letter, t}
+    var hoverStart = {};
+    var startTime = performance.now();
+
+    // ---- 渲染 ----
+    var html = '';
+    if (trial.context_html) {
+      html += '<div class="sjt-context-box">' + trial.context_html + '</div>';
+    }
+    html += '<div class="sjt-question">' + trial.question_html + '</div>';
+    html += '<div id="sjt-options">';
+    shuffled.forEach(function (opt, i) {
+      html += '<button type="button" class="sjt-option-btn" data-index="' + i + '">' + opt.text + '</button>';
+    });
+    html += '</div>';
+    html += '<div><button type="button" id="sjt-confirm-btn" class="jspsych-btn" disabled>' + trial.confirm_label + '</button></div>';
+
+    display_element.innerHTML = html;
+
+    var buttons = Array.prototype.slice.call(display_element.querySelectorAll('.sjt-option-btn'));
+    var confirmBtn = display_element.querySelector('#sjt-confirm-btn');
+
+    buttons.forEach(function (btn, i) {
+      btn.addEventListener('mouseenter', function () {
+        hoverStart[i] = performance.now();
+      });
+      btn.addEventListener('mouseleave', function () {
+        if (hoverStart[i] !== undefined) {
+          interactionLog.push({
+            event: 'hover',
+            option_index: i,
+            letter: shuffled[i].letter,
+            duration_ms: Math.round(performance.now() - hoverStart[i]),
+            t: Math.round(performance.now() - startTime)
+          });
+          delete hoverStart[i];
+        }
+      });
+      btn.addEventListener('click', function () {
+        if (selectedIndex !== null && selectedIndex !== i) {
+          switchCount++;
+        }
+        selectedIndex = i;
+        interactionLog.push({
+          event: 'select',
+          option_index: i,
+          letter: shuffled[i].letter,
+          t: Math.round(performance.now() - startTime)
+        });
+        buttons.forEach(function (b) { b.classList.remove('sjt-selected'); });
+        btn.classList.add('sjt-selected');
+        confirmBtn.disabled = false;
+      });
+    });
+
+    confirmBtn.addEventListener('click', function () {
+      if (selectedIndex === null) return;
+      var rt = Math.round(performance.now() - startTime);
+      var chosen = shuffled[selectedIndex];
+      var hoverOnlyCount = interactionLog.filter(function (e) { return e.event === 'hover'; }).length;
+
+      interactionLog.push({ event: 'confirm', option_index: selectedIndex, letter: chosen.letter, t: rt });
+
+      var data = {
+        chosen_letter: chosen.letter,
+        chosen_text: chosen.text,
+        chosen_feedback: (chosen.feedback !== undefined) ? chosen.feedback : null,
+        display_order: shuffled.map(function (o) { return o.letter; }).join(''),
+        switch_count: switchCount,
+        hover_without_click_count: hoverOnlyCount,
+        interaction_log: JSON.stringify(interactionLog),
+        rt: rt
+      };
+
+      display_element.innerHTML = '';
+      jsPsych.finishTrial(data);
+    });
+  };
+
+  return plugin;
+})();
+
+//======================================================
+// 2. 情境数据
+//    共 3 个情境（内容来自“AI审核修订SJT1120”修订稿）；每个情境包含背景语句 background，以及 5 个决策点（base + step2~step5）
+//    每个决策点包含：context（情境描述+触发事件）、driver_type（认知/情感/中庸混合，供后续分析用，不展示给被试）、
+//                    options：四个选项，每个选项有 letter（原始字母，用于数据记录）、text（选项内容）、feedback（对应反馈）
+//======================================================
+var ALL_SCENARIOS = [
+  {
+    "id": "s1",
+    "background": "你刚进入大学，加入了一个跨文化课程小组。你需要在团队任务、课堂互动和社交适应之间不断调整自己的行为。",
+    "steps": [
+      {
+        "id": "base",
+        "driver_type": "Cognitive",
+        "context": "随着截止时间临近，小组开始讨论最后的整合工作。小李主动提出：“最后的整合工作交给我吧，我觉得自己可以处理好。”但你注意到，他此前几次都没有按约定时间完成分配的任务，而目前距离提交只剩两天。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "询问小李目前的准备情况，并与他确认具体的整合任务和完成时间。",
+            "feedback": "你及时了解了小李的准备情况，并明确了任务要求和完成时间，有助于降低整合工作延误的风险；但如果能同时考虑小李的实际困难，沟通可能会更加顺畅。"
+          },
+          {
+            "letter": "B",
+            "text": "表示相信小李的能力，避免让他感到自己受到质疑。",
+            "feedback": "你表达了对小李的信任，有助于维护他的积极性和团队关系；但如果没有进一步了解任务进度，整合工作的完成情况仍存在不确定性。"
+          },
+          {
+            "letter": "C",
+            "text": "先了解其他组员对当前进度的看法，再共同确认后续的任务安排。",
+            "feedback": "你通过了解其他组员的看法，使后续安排有了更多团队信息作为依据；但如果能进一步明确具体负责人和时间要求，任务推进会更加清晰。"
+          },
+          {
+            "letter": "D",
+            "text": "暂时不回应，等小李完成后再决定是否需要调整。",
+            "feedback": "你暂时避免了直接质疑小李，保留了后续调整的空间；但如果整合工作出现延误，可能会压缩团队处理问题的时间。"
+          }
+        ]
+      },
+      {
+        "id": "step2",
+        "driver_type": "Zhong-yong",
+        "context": "在处理完小组整合安排后，小组继续讨论课堂表达问题。一位组员提出：“如果有人因为自己的发言受到投诉，责任就应该由发言者自己承担。”另一位组员对此表示担忧，认为有些发言可能会影响其他人的感受。此时，小组成员开始出现不同意见。老师提醒大家，课程既鼓励自由表达，也要求尊重不同观点。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "强调每个人都有表达观点的权利，建议小组继续围绕各自的观点展开讨论。",
+            "feedback": "你明确表达了对观点表达权利的重视，使讨论能够继续围绕不同意见展开；但如果能回应其他成员的顾虑，可能更有助于维持交流意愿。"
+          },
+          {
+            "letter": "B",
+            "text": "首先安抚感到不安的组员，建议大家暂时避免讨论容易引起争议的话题。",
+            "feedback": "你关注了成员的情绪感受，有助于暂时缓和紧张气氛；但如果争议话题始终被回避，成员之间的分歧可能无法得到处理。"
+          },
+          {
+            "letter": "C",
+            "text": "邀请双方具体说明各自的顾虑，再结合课程要求讨论如何继续交流。",
+            "feedback": "你让不同成员有机会说明自己的顾虑，有助于形成更充分的讨论；但如果能进一步明确后续交流的具体方式，讨论可能会更有效率。"
+          },
+          {
+            "letter": "D",
+            "text": "暂不参与讨论，等老师进一步明确要求后再表达自己的看法。",
+            "feedback": "你避免在要求尚未完全明确时贸然表态，减少了直接卷入争议的可能；但如果一直等待老师给出进一步指引，小组可能难以自主推进讨论。"
+          }
+        ]
+      },
+      {
+        "id": "step3",
+        "driver_type": "Zhong-yong",
+        "context": "项目进入最后阶段。老师宣布，今天的即兴发言将分别计入个人和小组最终成绩，并按照发言次数、逻辑准确性进行评分，同时可能追问发言内容。小组成员对新要求感到紧张。一位组员担心，如果发言过少会影响成绩；另一位组员则担心，临时发言容易出现错误。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "主动争取发言机会，尽可能完整地表达自己的观点，以保证个人成绩。",
+            "feedback": "你主动争取了发言机会，有助于满足发言次数和观点表达方面的要求；但如果没有充分考虑现场讨论和自己的准备情况，可能增加表达不准确的风险。"
+          },
+          {
+            "letter": "B",
+            "text": "优先支持其他组员发言，尽量避免提出可能引起争议的观点。",
+            "feedback": "你为其他组员提供了更多发言空间，有助于维持团队互动；但如果自己参与较少，个人发言表现可能受到影响。"
+          },
+          {
+            "letter": "C",
+            "text": "根据自己的准备情况和现场讨论进展，选择合适的时机参与发言，并适时补充观点。",
+            "feedback": "你根据准备情况和讨论进展选择发言时机，使参与程度与表达质量得到一定协调；但如果能提前准备可能被追问的内容，现场应对会更加充分。"
+          },
+          {
+            "letter": "D",
+            "text": "减少主动参与，等待老师点名后再作简短回应。",
+            "feedback": "你减少了临时发言带来的压力，能够在被点名时集中回应；但如果主动参与不足，可能难以充分展示自己的观点和能力。"
+          }
+        ]
+      },
+      {
+        "id": "step4",
+        "driver_type": "Affective",
+        "context": "项目展示结束后，团队开始进行经验分享。一位成员对着你笑着说：“刚刚有人好像特别拘谨。”大家笑了。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "直接回应，说明每个人对互动的舒适度不同，表明自己的立场。",
+            "feedback": "你清楚表达了自己的立场，维护了个人边界；但如果能同时关注现场气氛，回应可能会更加自然。"
+          },
+          {
+            "letter": "B",
+            "text": "笑着自嘲“还没热身好”，化解现场尴尬。",
+            "feedback": "你的自嘲有助于缓和现场尴尬，使互动能够继续；但如果类似评论再次出现，仍可能需要更明确地表达自己的感受。"
+          },
+          {
+            "letter": "C",
+            "text": "顺着话题谈谈刚才展示中的不同互动方式，将讨论引向大家的展示体验。",
+            "feedback": "你将话题引向大家的展示体验，减少了自己继续成为讨论焦点的可能；但如果能适度回应原来的评论，其他成员可能更容易理解你的态度。"
+          },
+          {
+            "letter": "D",
+            "text": "保持沉默，不回应评论，继续听他人分享。",
+            "feedback": "你避免了直接回应可能引发的争论，保留了参与其他讨论的空间；但其他成员可能无法了解你对这类评论的真实感受。"
+          }
+        ]
+      },
+      {
+        "id": "step5",
+        "driver_type": "Zhong-yong",
+        "context": "课程结束后，你逐渐认识了一些同学。小明邀请你加入一个固定的周末聚会圈子。这有助于你建立更稳定的社交关系，但聚会时间有时会与自己的学习安排发生冲突。你既希望维持与同学的关系，也不希望长期打乱自己的学习节奏。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "接受邀请，尽量按照聚会安排参加活动，优先保证自己在这个圈子中的参与度。",
+            "feedback": "你通过较稳定地参加活动增加了与同学接触的机会，有助于逐渐融入社交圈；但如果每次都优先参加聚会，可能影响原有的学习安排。"
+          },
+          {
+            "letter": "B",
+            "text": "接受邀请，主动与成员交流，尽可能通过日常互动加深彼此关系。",
+            "feedback": "你主动投入人际互动，有助于加深与其他成员的关系；但如果没有关注活动时间和个人任务，社交投入可能逐渐增加时间压力。"
+          },
+          {
+            "letter": "C",
+            "text": "先了解聚会安排，根据学习任务和个人时间选择合适的活动，并与同学保持联系。",
+            "feedback": "你根据不同活动和个人安排决定参与程度，有助于兼顾社交联系与学习时间；但如果参与活动的机会较少，关系建立可能需要更多时间。"
+          },
+          {
+            "letter": "D",
+            "text": "婉拒固定聚会，继续按照自己的生活和学习节奏安排时间。",
+            "feedback": "你保持了原有的生活和学习节奏，减少了固定社交活动带来的时间压力；但如果很少参与集体活动，可能减少进一步拓展校园关系的机会。"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "s2",
+    "background": "你在大学里开始适应新的学习和生活环境。在这个过程中，你逐渐建立了自己的学习节奏、人际关系和校园生活安排。随着学期推进，你会遇到各种新要求，需要根据新的信息调整自己的行为。",
+    "steps": [
+      {
+        "id": "base",
+        "driver_type": "Affective",
+        "context": "你在大学里逐渐适应了新的生活环境，并与室友建立了较为熟悉的关系。最近，室友因为学习压力较大，经常向你抱怨家务分配不公平。一次，他在交流中明显表现出疲惫和不满，并表示：“最近真的很累，感觉没有人理解我。”此时，你还没有掌握家务分配是否真的存在不公平的问题。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "立即提出重新分配家务的具体方案，先解决目前的分工问题。",
+            "feedback": "你主动提出了具体的解决方案，有助于尽快处理可能存在的分工问题；但如果尚未了解室友的实际困难，方案可能无法回应双方的真实需要。"
+          },
+          {
+            "letter": "B",
+            "text": "暂时不讨论家务分配，先认真倾听室友的感受，给予理解和情绪支持。",
+            "feedback": "你优先回应了室友的情绪和压力，有助于改善沟通氛围；但如果没有进一步讨论家务安排，原有的分工问题可能继续存在。"
+          },
+          {
+            "letter": "C",
+            "text": "先了解室友对家务分配的具体看法，再与他一起核对现有安排，讨论是否需要调整。",
+            "feedback": "你先了解室友的看法，再结合现有安排讨论是否调整，有助于使后续决定建立在更充分的信息基础上；但如果双方迟迟无法形成具体安排，问题可能持续影响日常生活。"
+          },
+          {
+            "letter": "D",
+            "text": "继续按照原来的安排完成自己的家务，不主动介入室友的情绪或抱怨。",
+            "feedback": "你维持了原有的家务安排，避免在信息不足时贸然改变分工；但如果室友的压力和不满持续存在，双方关系可能受到影响。"
+          }
+        ]
+      },
+      {
+        "id": "step2",
+        "driver_type": "Cognitive",
+        "context": "随着学期进入后半段，你开始面对更多课程要求。老师突然宣布期末课堂参与评分方式有所调整：不再只看发言次数，而是从发言次数、逻辑和表达准确度三个方面进行评分。概念出错或发言次数过少都会影响成绩，课堂上还会随机点名。<br>下一节课就要进行课堂讨论，你需要决定是否调整自己原有的发言方式。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "主动多发言，优先保证次数，即使观点不够完善，也在发言过程中随机应变。",
+            "feedback": "你通过增加发言机会来回应新的评分要求，有助于保证参与次数；但如果准备不足，观点可能出现逻辑或概念错误。"
+          },
+          {
+            "letter": "B",
+            "text": "多回应和补充他人的观点，尽量避免提出容易引起争议的看法。",
+            "feedback": "你通过回应他人的观点维持了课堂互动，也减少了独立表达可能带来的压力；但如果缺少自己的观点和主动发言，可能难以充分体现个人的逻辑与表达能力。"
+          },
+          {
+            "letter": "C",
+            "text": "发言前简单查看笔记，结合自己对内容的理解参与讨论，不刻意进行额外核对。",
+            "feedback": "你保留了原有的发言习惯，并利用笔记为课堂表达提供基本支持；但如果没有进一步核对知识点，仍可能出现概念或逻辑错误。"
+          },
+          {
+            "letter": "D",
+            "text": "减少主动发言，点名时才作简短回应。",
+            "feedback": "你减少了主动发言带来的不确定性，能够在被点名时集中回应；但发言次数不足可能影响新的课堂参与评分。"
+          }
+        ]
+      },
+      {
+        "id": "step3",
+        "driver_type": "Cognitive",
+        "context": "临近期末，你担任小组作业的组长，需利用课余时间负责协调组员分工和整合小组成果。老师还宣布会提高课堂参与度的占比，这说明你需要在课余时间阅读预习材料来做好发言准备。你发现原有的课余时间已经难以同时满足这两项任务的要求，需要重新安排自己的时间。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "主动承担更多协调和课堂展示任务，优先保证个人课堂参与表现。",
+            "feedback": "你主动承担了更多团队协调和课堂展示任务，有助于提高个人参与程度；但如果承担过多工作，可能增加个人时间压力，也可能影响其他组员的参与机会。"
+          },
+          {
+            "letter": "B",
+            "text": "先与组员沟通各自的时间和困难，尽量维持团队合作的积极氛围。",
+            "feedback": "你通过了解组员的时间和困难维护了团队合作，有助于形成更顺畅的协作氛围；但如果没有进一步调整工作安排，新的课堂要求可能难以得到充分应对。"
+          },
+          {
+            "letter": "C",
+            "text": "核对评分细则，调整每周任务与投入时长，稳定推进项目。",
+            "feedback": "你根据评分要求重新规划每周任务和时间投入，有助于兼顾小组项目与课堂准备；但如果没有充分了解组员的实际情况，调整后的安排可能需要进一步协调。"
+          },
+          {
+            "letter": "D",
+            "text": "沿用原有任务分工，专注完成个人负责部分。",
+            "feedback": "你保持了原有的工作方式，能够集中精力完成个人负责的部分；但如果团队协调和课堂准备要求增加，原有安排可能难以满足新的任务需要。"
+          }
+        ]
+      },
+      {
+        "id": "step4",
+        "driver_type": "Zhong-yong",
+        "context": "小组作业提交时间临近，组内成员发现，有人的作业文档中出现了与其他小组相似的内容，但目前还不清楚这些内容是如何产生的。其中一位组员私下找到你，紧张地说：“如果老师发现了，大家可能都会受到影响。希望你不要告诉老师，先帮我们把事情处理过去。”与此同时，你知道课程明确要求独立完成作业，并且所有组员都需要承担相应的学术责任。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "明确指出使用其他小组的作业内容可能违反学术规范，要求相关成员停止这种做法。",
+            "feedback": "你明确表达了对学术规范的重视，有助于及时制止可能存在的不规范行为；但如果尚未了解具体情况，直接要求停止可能无法解决内容相似的实际原因。"
+          },
+          {
+            "letter": "B",
+            "text": "安慰这位组员，表示理解他的担忧，并建议大家先不要讨论责任问题。",
+            "feedback": "你回应了组员的担忧，有助于缓解对方的紧张情绪；但如果始终不讨论责任和内容处理问题，潜在的学术风险可能继续存在。"
+          },
+          {
+            "letter": "C",
+            "text": "先核实相关内容的具体来源，再与组员讨论如何纠正，并根据课程规定考虑后续处理方式。",
+            "feedback": "你先了解具体情况，再考虑如何纠正和处理，有助于使后续行动与实际问题相匹配；但如果核实和讨论耗时过长，可能影响临近提交时的处理进度。"
+          },
+          {
+            "letter": "D",
+            "text": "不主动介入这件事，继续完成自己的作业，避免卷入团队争议。",
+            "feedback": "你将注意力集中在自己的作业上，避免直接卷入尚未明确的团队争议；但如果问题确实涉及小组成员的学术责任，完全不介入可能无法降低团队风险。"
+          }
+        ]
+      },
+      {
+        "id": "step5",
+        "driver_type": "Cognitive",
+        "context": "课程接近结束，老师宣布本次课堂讨论将改为开放式问答形式。每个小组需要在有限时间内确定最终展示方案，并且老师可能随机邀请组员解释小组的核心观点。你发现小组目前还没有形成明确的展示方向。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "根据自己对项目的理解，先提出一个明确的展示方向，并带领组员围绕该方向展开讨论。",
+            "feedback": "你主动提出了展示方向，有助于小组尽快进入具体方案讨论；但如果过早确定方向，其他成员的想法可能没有得到充分考虑。"
+          },
+          {
+            "letter": "B",
+            "text": "先了解每位组员的想法，确保大家都能充分表达自己的意见。",
+            "feedback": "你为组员提供了表达意见的机会，有助于了解不同成员的关注点；但如果讨论时间有限，可能需要进一步明确如何从不同意见中形成最终方案。"
+          },
+          {
+            "letter": "C",
+            "text": "先整理已有观点，比较不同方案的可行性，再根据讨论进展确定最终方向。",
+            "feedback": "你通过整理和比较已有观点，使方案选择建立在较充分的信息基础上；但如果比较过程过于谨慎，可能压缩后续展示准备的时间。"
+          },
+          {
+            "letter": "D",
+            "text": "暂时不参与方案制定，等待其他组员形成初步意见后再决定是否加入。",
+            "feedback": "你保留了观察其他组员想法的空间，避免过早介入尚未形成方向的讨论；但如果一直等待其他成员提出方案，可能影响小组的决策进度。"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "s3",
+    "background": "你正在参加一门以小组项目为主要学习形式的大学课程。课程要求小组成员共同完成项目、参与课堂讨论并准备最终展示。在合作过程中，你需要协调任务进度、回应组员的不同意见，并根据项目要求处理团队合作中出现的问题。",
+    "steps": [
+      {
+        "id": "base",
+        "driver_type": "Zhong-yong",
+        "context": "在一次课程项目合作中，小组正在准备最终展示。小明私下联系你：“我有点担心负责展示的小李可能没有投入足够的时间，但我又不想直接指责他，担心影响大家的关系。”你知道最终展示的质量会影响整个小组的成绩，同时也意识到目前还没有足够的信息判断小李是否真的没有完成任务。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "在小组群里直接询问小李目前的工作进度，并要求他明确剩余任务的完成时间。",
+            "feedback": "你直接向小李了解工作进度，有助于尽快明确任务完成情况；但如果没有考虑小李的实际困难，公开询问可能增加其压力。"
+          },
+          {
+            "letter": "B",
+            "text": "先安慰小明，告诉他不要太担心，尽量避免让小组关系受到影响。",
+            "feedback": "你回应了小明对团队关系的担忧，有助于缓解他的焦虑；但如果没有进一步了解小李的准备情况，任务进度仍然不明确。"
+          },
+          {
+            "letter": "C",
+            "text": "先私下询问小李目前的准备情况，再根据了解的信息决定是否需要调整小组分工。",
+            "feedback": "你先了解小李的实际情况，再决定是否需要调整分工，有助于避免仅凭他人的担忧作出判断；但如果了解情况后没有及时采取行动，可能影响后续准备进度。"
+          },
+          {
+            "letter": "D",
+            "text": "建议暂时不要提及这个问题，继续观察小李之后是否主动完成工作。",
+            "feedback": "你暂时避免将尚未确认的问题公开化，保留了继续观察的空间；但如果小李确实存在任务延误，等待可能使小组失去及时调整的机会。"
+          }
+        ]
+      },
+      {
+        "id": "step2",
+        "driver_type": "Affective",
+        "context": "在后续分工讨论中，你提出了更明确的分工。小组距离最终展示只剩三天，但仍有两项任务没有明确负责人。小李在群里说：“你也太严肃了吧。”小红发了一个 🙂 表情。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "回应展示占课程成绩很大比例，最好尽快安排清楚。",
+            "feedback": "你强调了展示任务的时间要求，有助于推动分工尽快明确；但如果没有回应组员对沟通方式的感受，可能使部分成员减少参与意愿。"
+          },
+          {
+            "letter": "B",
+            "text": "放缓语气，说明这样做是为了方便大家完成任务，并请大家不用太紧张。",
+            "feedback": "你通过解释自己的出发点和调整语气缓和了互动气氛，有助于维持团队合作；但如果没有继续确认分工，剩余任务仍可能没有明确负责人。"
+          },
+          {
+            "letter": "C",
+            "text": "表示可以再听听大家的意见，暂时不确定具体分工安排。",
+            "feedback": "你给其他组员留下了进一步表达意见的空间，有助于了解他们对分工的看法；但如果没有及时形成决定，可能影响任务推进。"
+          },
+          {
+            "letter": "D",
+            "text": "不再回应这个话题，让讨论自然转向其他内容。",
+            "feedback": "你避免继续围绕沟通方式展开争论，使讨论有机会转向其他内容；但如果分工问题没有得到处理，团队仍然面临任务安排不清的风险。"
+          }
+        ]
+      },
+      {
+        "id": "step3",
+        "driver_type": "Affective",
+        "context": "项目讨论进入后期。在一次正式讨论中，一位同学突然提高声音：“某些传统本身就存在问题，我们不应该一味地美化它。”另一位同学立即表示反对，认为这种说法过于片面。双方开始争论，其他组员也逐渐停止发言。你注意到，讨论原本的目标是比较不同观点，而现在已经逐渐转变为对彼此立场的争论。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "直接表达自己的立场，指出对方观点中的问题，并引导大家回到原定讨论主题。",
+            "feedback": "你明确表达了自己的判断，并尝试将讨论带回原定主题；但如果过多强调对方观点的问题，可能使双方的立场对立进一步加深。"
+          },
+          {
+            "letter": "B",
+            "text": "先回应双方的情绪和关切，承认不同观点都有讨论空间，再邀请大家说明各自的理由。",
+            "feedback": "你回应了双方的情绪和关切，并鼓励成员说明各自的理由，有助于恢复交流；但如果不能逐步聚焦讨论目标，讨论可能持续停留在立场分歧上。"
+          },
+          {
+            "letter": "C",
+            "text": "提醒大家回到原定讨论主题，继续交流各自的观点，但不进一步介入双方的分歧。",
+            "feedback": "你提醒大家回到原定主题，有助于维持讨论进程；但如果双方的情绪和分歧没有得到处理，讨论可能仍然难以深入。"
+          },
+          {
+            "letter": "D",
+            "text": "保持沉默，让双方自行解决分歧，避免自己卷入争论。",
+            "feedback": "你避免直接介入双方的争论，减少了个人卷入冲突的可能；但如果其他成员也不再参与，原定讨论可能继续停滞。"
+          }
+        ]
+      },
+      {
+        "id": "step4",
+        "driver_type": "Cognitive",
+        "context": "项目结束后，课程进入考试阶段。老师突然宣布：“考试将涉及课堂上口头讲解过的案例，其中部分内容没有出现在课件中。”你发现，自己目前主要按照课件进行复习，而其他同学已经开始整理课堂案例。你需要根据新的考试要求调整复习方式。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "直接向老师询问考试范围，希望进一步明确课堂案例的考查要求。",
+            "feedback": "你主动向老师获取考试信息，有助于明确新的复习要求；但如果问题范围较大，可能仍需要结合自己的课堂记录进行整理。"
+          },
+          {
+            "letter": "B",
+            "text": "主要与同学交换课堂笔记，依靠集体整理的信息补充复习内容。",
+            "feedback": "你利用同学的课堂笔记补充已有资料，有助于获得不同的信息来源；但如果没有核对笔记内容，仍可能遗漏部分案例或产生理解偏差。"
+          },
+          {
+            "letter": "C",
+            "text": "先核对自己遗漏的课堂案例，再根据实际复习情况向老师确认尚不明确的部分。",
+            "feedback": "你先识别自己的信息缺口，再针对不明确的部分向老师确认，有助于提高复习信息的针对性；但整理和核对仍需要投入额外时间。"
+          },
+          {
+            "letter": "D",
+            "text": "继续按照原有课件进行复习，避免因为临时变化打乱原来的计划。",
+            "feedback": "你维持了原有复习计划，避免因临时变化而打乱已经安排的学习进度；但如果考试确实涉及课件之外的案例，准备可能不够充分。"
+          }
+        ]
+      },
+      {
+        "id": "step5",
+        "driver_type": "Affective",
+        "context": "到了期中考试周，你发现自己最近情绪波动较大，很难集中注意力。一天晚上，你发现几位平时比较熟悉的同学正在一起复习。他们主动邀请你加入，并表示：“最近大家压力都挺大的，一起复习可能会轻松一些。”你一方面需要完成自己的复习任务，另一方面也注意到自己最近与同学的交流明显减少。",
+        "options": [
+          {
+            "letter": "A",
+            "text": "拒绝邀请，优先保证自己的复习时间和效率，避免受到其他人的影响。",
+            "feedback": "你主动作出了拒绝决定，将当前复习任务放在优先位置，有助于维持个人学习安排；但如果长期减少与同学的交流，可能无法获得额外的同伴支持。"
+          },
+          {
+            "letter": "B",
+            "text": "接受邀请，与同学一起复习，并交流近期的学习情况。",
+            "feedback": "你接受了同伴的邀请，有机会在共同复习中交流学习情况和近期压力；但如果没有安排好个人任务，集体复习可能占用原本计划的学习时间。"
+          },
+          {
+            "letter": "C",
+            "text": "先完成当天最重要的复习任务，再根据剩余时间决定是否参加集体复习。",
+            "feedback": "你先处理当前最重要的复习任务，再根据剩余时间决定是否参与集体活动，有助于协调学习进度与同伴互动；但如果个人任务持续占用全部时间，参与集体复习的机会可能减少。"
+          },
+          {
+            "letter": "D",
+            "text": "不回应同学的邀请，继续按照原来的安排独自复习，不主动改变自己的学习和生活方式。",
+            "feedback": "你维持了原有的独自复习方式，减少了改变学习安排带来的不确定性；但如果继续不回应同学的邀请，可能进一步减少与同伴交流和获得支持的机会。"
+          }
+        ]
+      }
+    ]
+  }
+];
+
+// 本页只呈现 1 个情境（共 5 个决策点）
+var scenarios = [ALL_SCENARIOS[scenarioNo - 1]];
+
+//======================================================
+// 3. 构建 timeline
+//    每个决策点的顺序：决策题（记录选择+鼠标交互）→ 反馈
+//    推理状态标签不再单独出题，改为在存数据时从 chosen_letter 反推（见 saveData）
+//======================================================
+var timeline = [];
+
+timeline.push({
+  type: 'fullscreen',
+  fullscreen_mode: true,
+  message: '<p>请以全屏模式参与本任务。</p>',
+  button_label: '继续'
+});
+
+timeline.push({
+  type: 'html-button-response',
+  stimulus: '<div class="sjt-bg-box"><p>接下来你将阅读一段校园生活情境。</p>' +
+             '<p>这段情境会分成几个阶段展开，每个阶段你需要从四个选项中选择你最可能采取的做法，' +
+             '选择后会看到相应的反馈。请根据你的真实想法作答，没有标准答案。</p>' +
+             '<p>选中某个选项后会高亮显示，如果想改选，直接点其他选项即可，确认无误后点击"确认选择"进入下一步。</p></div>',
+  choices: ['开始任务']
+});
+
+scenarios.forEach(function (scenario) {
+
+  // 每个情境开始前，先展示一次背景
+  timeline.push({
+    type: 'html-button-response',
+    stimulus: '<div class="sjt-bg-box"><p>' + scenario.background + '</p></div>',
+    choices: ['继续'],
+    data: { task: 'sjt_background', scenario_id: scenario.id }
+  });
+
+  scenario.steps.forEach(function (step) {
+
+    // ---- 1) 决策题：四个行为选项，随机顺序，记录选择+鼠标交互 ----
+    var decisionTrial = {
+      type: 'sjt-forced-choice',
+      context_html: step.context,
+      question_html: '你会怎么做？',
+      options: step.options,
+      confirm_label: '确认选择',
+      data: {
+        task: 'sjt_decision',
+        scenario_id: scenario.id,
+        step_id: step.id,
+        driver_type: step.driver_type
+      }
+    };
+
+    // ---- 2) 反馈题：读取决策题记录的 chosen_feedback ----
+    var feedbackTrial = {
+      type: 'html-button-response',
+      stimulus: function () {
+        var last = jsPsych.data.get().filter({ task: 'sjt_decision' }).last(1).values()[0];
+        return '<div class="sjt-feedback-box">' + last.chosen_feedback + '</div>';
+      },
+      choices: ['继续'],
+      data: { task: 'sjt_feedback', scenario_id: scenario.id, step_id: step.id }
+    };
+
+    timeline.push(decisionTrial, feedbackTrial);
+  });
+});
+
+// ---- 最后一页：根据"后面是否还有任务"显示不同内容，避免被试误以为整个研究已经结束 ----
+function buildFinalScreen() {
+  if (Flow.hasNext()) {
+    return {
+      html: '<div class="sjt-bg-box">' +
+            '<p><strong>情境判断任务已完成。</strong></p>' +
+            '<p>后面还有一项任务（' + Flow.nextLabel() + '），请点击下方\u201c继续\u201d进入下一项任务。</p>' +
+            '<p style="color:#666;font-size:15px;">点击后系统会先保存您的数据，请稍候，不要关闭页面。</p>' +
+            '</div>',
+      button: '继续'
+    };
+  }
+  return {
+    html: '<div class="sjt-bg-box">' +
+          '<p><strong>情境判断任务已完成。</strong></p>' +
+          '<p>您已完成本研究的全部任务，感谢您的参与！请点击下方\u201c提交\u201d保存数据，保存完成后即可关闭此页面。</p>' +
+          '</div>',
+    button: '提交'
+  };
+}
+
+function showSavingMessage() {
+  document.body.innerHTML = '<div style="text-align:center;margin-top:100px;font-size:20px;">正在保存数据，请不要关闭页面\u2026</div>';
+}
+
+var finalScreen = buildFinalScreen();
+timeline.push({
+  type: 'html-button-response',
+  stimulus: finalScreen.html,
+  choices: [finalScreen.button],
+  on_finish: function () {
+    showSavingMessage();   // 点击后立刻给出提示，避免保存期间出现空白页
+    saveData();
+  }
+});
+
+//======================================================
+// 4. 启动实验
+//======================================================
+jsPsych.init({
+  timeline: timeline,
+  on_finish: function () {
+    // saveData() 已在最后一个 trial 的 on_finish 里触发，这里留空即可
+  }
+});
+
+//======================================================
+// 5. 保存数据到 DataPipe（不依赖悉尼服务器，落地到 OSF 项目）
+//======================================================
+
+// 字母 → 推理状态类型 对照表。
+// 这是根据 15 道题里 A/B/C/D 选项的内容规律总结出来的假设（A 偏认知/任务导向，
+// B 偏情感/关系导向，C 偏中庸/兼顾调整，D 偏经验依赖/回避），并非被试自己报告的结果。
+// 请务必对照每道题的实际选项内容逐一检查这个假设是否成立；如果某道题不符合，
+// 可以在这里为该题单独指定映射（写法见下面 STEP_LEVEL_OVERRIDE 的示例）。
+var REASONING_LABEL_MAP = {
+  A: "Cognitive_GoalFocused",
+  B: "Affective_RelationshipFocused",
+  C: "Zhongyong_BalancedAdjustment",
+  D: "Experience_Avoidant"
+};
+
+// 如果某个情境的某个决策点，字母-类型对应关系和上面的默认假设不一样，
+// 可以在这里按 "scenario_id.step_id" 单独覆盖，例如：
+// var STEP_LEVEL_OVERRIDE = { "s3.step2": { A: "Cognitive_GoalFocused", B: "Affective_RelationshipFocused", C: "Experience_Avoidant", D: "Experience_Avoidant" } };
+var STEP_LEVEL_OVERRIDE = {};
+
+function inferReasoningLabel(scenario_id, step_id, letter) {
+  var key = scenario_id + "." + step_id;
+  if (STEP_LEVEL_OVERRIDE[key] && STEP_LEVEL_OVERRIDE[key][letter]) {
+    return STEP_LEVEL_OVERRIDE[key][letter];
+  }
+  return REASONING_LABEL_MAP[letter] || '';
+}
+
+function saveData() {
+  var decisions = jsPsych.data.get().filter({ task: 'sjt_decision' }).values();
+
+  var header = [
+    "subject", "IP", "version", "task_position", "task_key", "scenario_id", "step_id", "driver_type",
+    "action_display_order", "action_letter", "action_text", "action_rt",
+    "action_switch_count", "action_hover_without_click_count", "action_interaction_log",
+    "reasoning_label_inferred",
+    "time_elapsed", "trial_type"
+  ].join(',') + "\n";
+
+  function csvField(v) {
+    if (v === undefined || v === null) return '';
+    return '"' + String(v).replace(/"/g, '""') + '"';
+  }
+
+  var rows = decisions.map(function (d) {
+    var reasoningLabel = inferReasoningLabel(d.scenario_id, d.step_id, d.chosen_letter);
+    return [
+      subjectID, userIP, (Flow.version || ''), Flow.position(), taskKey, d.scenario_id, d.step_id, d.driver_type,
+      d.display_order, d.chosen_letter, csvField(d.chosen_text), d.rt,
+      d.switch_count, d.hover_without_click_count, csvField(d.interaction_log),
+      reasoningLabel,
+      d.time_elapsed, 'sjt_decision'
+    ].join(',');
+  });
+
+  var csvContent = header + rows.join('\n');
+  // 每个被试会做 3 个情境，所以文件名带上情境编号，避免 3 次保存互相覆盖或被拒绝
+  var filename = subjectID + "_sjt" + scenarioNo + ".csv";
+
+  saveToDataPipe(filename, csvContent, function (ok) {
+    if (!ok) {
+      document.body.innerHTML = '<div style="text-align:center;margin:100px auto;max-width:680px;font-size:18px;color:#b00;">本任务数据未能成功提交。请保持页面打开并联系研究者，确认数据保存后再继续。</div>';
+    } else if (Flow.hasNext()) {
+      // 数据提交成功后再继续
+      Flow.goNext();
+    } else if (ok) {
+      document.body.innerHTML = '<div style="text-align:center;margin-top:100px;font-size:20px;">数据已保存，感谢参与！你现在可以关闭此页面。</div>';
+    } else {
+      document.body.innerHTML = '<div style="text-align:center;margin-top:100px;font-size:18px;color:#b00;">数据保存时遇到网络问题，请不要关闭页面，并联系研究者。</div>';
+    }
+  });
+}
+
+</script>
+</html>

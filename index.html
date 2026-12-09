@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>研究参与入口</title>
+<script src="flow.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap');
+  * { font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; box-sizing: border-box; }
+  body { background: #f7f7f9; margin: 0; padding: 30px 16px; }
+  .card {
+    max-width: 720px; margin: 0 auto; background: #fff; border-radius: 8px;
+    padding: 32px 36px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); line-height: 1.8; font-size: 16px;
+  }
+  h1 { font-size: 22px; margin-top: 0; }
+  h2 { font-size: 18px; margin-top: 28px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; }
+  h3 { font-size: 16px; margin-top: 20px; color: #374151; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  label.check-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 24px; font-weight: bold; }
+  label.check-row input { margin-top: 4px; }
+  .btn {
+    margin-top: 24px; padding: 12px 28px; font-size: 16px; border-radius: 6px;
+    border: none; background: #2E5395; color: #fff; cursor: pointer;
+  }
+  .btn:disabled { background: #b7c3d9; cursor: not-allowed; }
+  .field { margin-top: 20px; }
+  .field label.q { display: block; font-weight: bold; margin-bottom: 8px; }
+  .field input[type="text"], .field input[type="number"] {
+    width: 100%; padding: 8px 10px; font-size: 15px; border: 1px solid #ccc; border-radius: 4px;
+  }
+  .opt-list label { display: block; font-weight: normal; margin: 4px 0; }
+  .error-msg { color: #b00; font-size: 14px; margin-top: 10px; display: none; }
+  .hint { color: #666; font-size: 14px; margin: 6px 0 0; }
+  .sub { margin-top: 12px; }
+  .sub .lbl { font-weight: normal; margin-bottom: 4px; color: #444; }
+  .entry-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; flex-wrap: wrap; }
+  .entry-row .nm { flex: 0 0 auto; min-width: 220px; }
+  .entry-row input[type="text"] { flex: 1 1 180px; width: auto; }
+  .section-note { color: #555; font-style: italic; margin-top: -4px; margin-bottom: 12px; }
+  .row-2 { display: flex; gap: 16px; flex-wrap: wrap; }
+  .row-2 .sub { flex: 1 1 240px; }
+  #levelOther { margin-top: 8px; }
+  .alt-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 14px; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- ===== 屏幕一：知情同意书（按 Word 更新） ===== -->
+  <div id="screen-consent" class="screen active">
+    <h1>知情同意书</h1>
+    <p>感谢您参与本研究项目！在决定是否参加本研究之前，请您仔细阅读以下内容，以了解研究的相关信息。您可以自由决定是否参与，并且在参与过程中或结束后随时退出，且不会产生任何不利影响。</p>
+
+    <h2>1. 研究目的</h2>
+    <p>本研究旨在进行一项认知任务的测试。在本研究中，您将在指导下完成三个认知任务和一份问卷。</p>
+
+    <h2>2. 实验流程</h2>
+    <p>您在点击问卷链接后，将首先阅读本知情同意书并确认是否同意参与。<br>
+    随后，您将填写基本信息，并完成三个认知任务。其中，有两个任务在开始前，您将完成简短的练习，以熟悉任务要求。<br>
+    任务完成后，您将完成一份简单的问卷。<br>
+    整个实验预计耗时约 <strong>25–35分钟</strong>。</p>
+
+    <h2>3. 您的权利</h2>
+    <p>① <strong>自愿参与权</strong>：您可以自由决定是否参与本研究，没有任何强制要求。<br>
+    ② <strong>随时退出权</strong>：在实验过程中，您可以随时退出，无需说明原因。<br>
+    ③ <strong>匿名与保密权</strong>：所有数据仅用于学术研究，您的个人信息将严格保密并匿名处理，结果仅以群体形式呈现，不会透露任何个人身份信息。<br>
+    ④ <strong>知情权</strong>：实验结束后，您可以向研究人员咨询研究目的及相关信息。</p>
+
+    <h2>4. 风险与报酬</h2>
+    <p>本研究不涉及任何身体或心理风险。<br>
+    本研究无任何报酬或奖励。</p>
+
+    <h2>5. 数据使用</h2>
+    <p>所有数据仅用于学术研究，不会用于商业用途或提供给第三方。<br>
+    匿名化数据将在研究结束后保存3年，期满后统一销毁。</p>
+
+    <h2>同意声明</h2>
+    <p>我已仔细阅读并完全理解以上内容，愿意自愿参与本研究，并同意研究人员按照上述说明使用我的实验数据。</p>
+
+    <label class="check-row">
+      <input type="checkbox" id="consentCheckbox">
+      我同意参与本研究
+    </label>
+
+    <div>
+      <button id="consentContinueBtn" class="btn" disabled>继续</button>
+    </div>
+  </div>
+
+  <!-- ===== 屏幕二：基本信息问卷（按 Word 重写，本科/硕士分流） ===== -->
+  <div id="screen-demo" class="screen">
+    <h1>基本信息与教育背景问卷</h1>
+    <p>亲爱的参与者：</p>
+    <p>您好！诚邀您参加一项由杜伦大学博士研究生开展的研究。本研究已获得杜伦大学相关伦理委员会的伦理审批。</p>
+    <p>请填写以下基本信息。本问卷所收集的信息仅用于学术研究，并将根据杜伦大学的数据保护要求予以保密处理。感谢您的配合！</p>
+
+    <!-- ===== 第一部分：基本信息 ===== -->
+    <h2>第一部分：基本信息</h2>
+
+    <div class="field">
+      <label class="q">1. 性别（必填）</label>
+      <div class="opt-list">
+        <label><input type="radio" name="gender" value="男"> 男</label>
+        <label><input type="radio" name="gender" value="女"> 女</label>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="q" for="ageInput">2. 年龄（必填）</label>
+      请填写您的实际年龄（岁）：
+      <input type="number" id="ageInput" min="1" max="120" style="width:120px; display:inline-block; margin-left:8px;">
+    </div>
+
+    <div class="field">
+      <label class="q">3. 您目前的学习阶段（必填）</label>
+      <div class="opt-list">
+        <label><input type="radio" name="level" value="本科一年级"> 本科一年级</label>
+        <label><input type="radio" name="level" value="本科二年级"> 本科二年级</label>
+        <label><input type="radio" name="level" value="本科三年级"> 本科三年级</label>
+        <label><input type="radio" name="level" value="本科四年级"> 本科四年级</label>
+        <label><input type="radio" name="level" value="硕士一年级"> 硕士一年级</label>
+        <label><input type="radio" name="level" value="硕士二年级"> 硕士二年级</label>
+        <label><input type="radio" name="level" value="硕士三年级"> 硕士三年级</label>
+        <label><input type="radio" name="level" value="其他"> 其他（请注明）</label>
+      </div>
+      <input type="text" id="levelOther" placeholder="请注明具体阶段" disabled>
+    </div>
+
+    <!-- ===== 第二部分：本科生信息 ===== -->
+    <div id="sec-ug" style="display:none;">
+      <h2>第二部分：本科生信息</h2>
+      <p class="section-note">仅目前就读于本科阶段的参与者填写。</p>
+
+      <div class="field">
+        <label class="q">4. 您目前就读的大学及所在国家/地区（必填）</label>
+        <div class="row-2">
+          <div class="sub">
+            <div class="lbl">大学名称：</div>
+            <input type="text" id="ugUni">
+          </div>
+          <div class="sub">
+            <div class="lbl">国家/地区：</div>
+            <input type="text" id="ugCountry">
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="q" for="ugMajor">5. 您目前就读的专业是什么？（必填）</label>
+        <input type="text" id="ugMajor" placeholder="请填写您目前所学的专业名称">
+      </div>
+
+      <div class="field">
+        <label class="q">6. 您本科一年级的平均成绩或 GPA 是多少？</label>
+        <p class="hint" style="margin-top:0;">如您的学校采用其他成绩评价体系，请填写相应成绩并注明评分标准。</p>
+        <div class="row-2">
+          <div class="sub">
+            <div class="lbl">GPA / 平均成绩：</div>
+            <input type="text" id="ugGpa">
+          </div>
+          <div class="sub">
+            <div class="lbl">评分标准（例如 4.0 分制、5.0 分制、百分制或英国学位等级）：</div>
+            <input type="text" id="ugScale">
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="q">7. 您进入大学时使用的主要入学资格或考试成绩是什么？</label>
+        <p class="hint" style="margin-top:0;">请选择所有适用的选项，并填写相应成绩。</p>
+        <div id="entryList"></div>
+      </div>
+    </div>
+
+    <!-- ===== 第三部分：研究生信息 ===== -->
+    <div id="sec-pg" style="display:none;">
+      <h2>第三部分：研究生信息</h2>
+      <p class="section-note">仅目前就读于硕士阶段的参与者填写。</p>
+
+      <h3>A. 本科阶段教育背景</h3>
+
+      <div class="field">
+        <label class="q">4. 您本科阶段就读的大学及所在国家/地区是什么？</label>
+        <div class="row-2">
+          <div class="sub">
+            <div class="lbl">本科院校名称：</div>
+            <input type="text" id="pgUgUni">
+          </div>
+          <div class="sub">
+            <div class="lbl">国家/地区：</div>
+            <input type="text" id="pgUgCountry">
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="q">5. 您本科阶段的平均成绩或 GPA 是多少？</label>
+        <div class="row-2">
+          <div class="sub">
+            <div class="lbl">GPA / 平均成绩：</div>
+            <input type="text" id="pgUgGpa">
+          </div>
+          <div class="sub">
+            <div class="lbl">评分标准（例如 4.0 分制、5.0 分制或百分制）：</div>
+            <input type="text" id="pgUgScale">
+          </div>
+        </div>
+      </div>
+
+      <h3>B. 硕士阶段教育背景</h3>
+
+      <div class="field">
+        <label class="q">6. 您目前就读的硕士院校及所在国家/地区是什么？（必填）</label>
+        <div class="row-2">
+          <div class="sub">
+            <div class="lbl">硕士院校名称：</div>
+            <input type="text" id="pgUni">
+          </div>
+          <div class="sub">
+            <div class="lbl">国家/地区：</div>
+            <input type="text" id="pgCountry">
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="q" for="pgMajor">7. 您目前硕士阶段所学的专业或研究方向是什么？（必填）</label>
+        <input type="text" id="pgMajor" placeholder="请填写您目前所学的专业名称或研究方向">
+      </div>
+
+      <div class="field">
+        <label class="q">8. 您目前硕士阶段的平均成绩或 GPA 是多少？</label>
+        <div class="row-2">
+          <div class="sub">
+            <div class="lbl">GPA / 平均成绩：</div>
+            <input type="text" id="pgGpa">
+          </div>
+          <div class="sub">
+            <div class="lbl">评分标准（例如 4.0 分制、5.0 分制、百分制或英国学位等级）：</div>
+            <input type="text" id="pgScale">
+          </div>
+        </div>
+
+        <div class="alt-box">
+          <p class="hint" style="margin-top:0;">如果您所在的学校目前尚未提供 GPA 或正式成绩，请选择或填写：</p>
+          <div class="opt-list">
+            <label><input type="checkbox" id="pgNoGrade"> 尚未获得正式成绩</label>
+          </div>
+          <div class="sub" style="margin-top:10px;">
+            <div class="lbl">不采用 GPA 制度，其他成绩类型（请注明）：</div>
+            <input type="text" id="pgAltType" placeholder="例如：百分制平均分、等级制等">
+          </div>
+          <div class="sub">
+            <div class="lbl">成绩：</div>
+            <input type="text" id="pgAltGrade">
+          </div>
+          <div class="sub">
+            <div class="lbl">评分标准：</div>
+            <input type="text" id="pgAltScale">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p style="margin-top:28px;">感谢您完成基础信息填写，请继续进行后续研究任务！</p>
+    <p class="error-msg" id="demoError"></p>
+
+    <div>
+      <button id="demoSubmitBtn" class="btn">提交并开始任务</button>
+    </div>
+  </div>
+
+  <!-- ===== 屏幕三：提交中 ===== -->
+  <div id="screen-loading" class="screen">
+    <p>正在为您准备任务，请稍候…</p>
+  </div>
+
+</div>
+
+<script>
+//======================================================
+// 0. 基本参数
+//======================================================
+// DataPipe 实验 ID（请确认与 DataPipe 后台一致）
+var DATAPIPE_EXPERIMENT_ID = "fJAbhqsybaBa";
+
+function randomID(len) {
+  var chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  var s = '';
+  for (var i = 0; i < len; i++) s += chars.charAt(Math.floor(Math.random() * chars.length));
+  return s;
+}
+
+// 版本来源：网址里的 ?version=1 ~ 12（推荐，配合预先分好的名单使用，保证每个版本人数精确）；
+// 如果网址里没带这个参数（或数字不在 1–12 之内），就退回随机分配（12 选 1，等概率）。
+var urlParams = new URLSearchParams(window.location.search);
+var versionParam = parseInt(urlParams.get('version'), 10);
+var version = (Flow && Flow.VERSIONS && Flow.VERSIONS[versionParam]) ? versionParam : (1 + Math.floor(Math.random() * 12));
+
+var subjectID = randomID(10);
+
+//======================================================
+// 1. 屏幕切换逻辑
+//======================================================
+var consentCheckbox = document.getElementById('consentCheckbox');
+var consentContinueBtn = document.getElementById('consentContinueBtn');
+var screenConsent = document.getElementById('screen-consent');
+var screenDemo = document.getElementById('screen-demo');
+var screenLoading = document.getElementById('screen-loading');
+
+consentCheckbox.addEventListener('change', function () {
+  consentContinueBtn.disabled = !consentCheckbox.checked;
+});
+
+consentContinueBtn.addEventListener('click', function () {
+  screenConsent.classList.remove('active');
+  screenDemo.classList.add('active');
+  window.scrollTo(0, 0);
+});
+
+//======================================================
+// 2. 入学资格列表渲染 + 学习阶段分流
+//======================================================
+var ENTRY_EXAMS = [
+  { key: 'gaokao',  label: '高考（Gaokao）' },
+  { key: 'gcse',    label: 'GCSE / IGCSE' },
+  { key: 'alevel',  label: 'GCE A-Level / International A-Level' },
+  { key: 'ib',      label: '国际文凭课程（IB Diploma）' },
+  { key: 'sat',     label: 'SAT' },
+  { key: 'act',     label: 'ACT' },
+  { key: 'ap',      label: 'AP（Advanced Placement）' },
+  { key: 'hkdse',   label: '香港中学文凭考试（HKDSE）' },
+  { key: 'gsat',    label: '台湾学测（GSAT）' },
+  { key: 'ast',     label: '台湾分科测验（AST）' },
+  { key: 'other',   label: '其他（请注明考试名称及成绩）' }
+];
+
+var entryListEl = document.getElementById('entryList');
+ENTRY_EXAMS.forEach(function (ex) {
+  entryListEl.insertAdjacentHTML('beforeend',
+    '<div class="entry-row">' +
+      '<label class="nm"><input type="checkbox" id="entry_' + ex.key + '_chk"> ' + ex.label + '：</label>' +
+      '<input type="text" id="entry_' + ex.key + '_txt" disabled placeholder="成绩">' +
+    '</div>');
+  var chk = document.getElementById('entry_' + ex.key + '_chk');
+  var txt = document.getElementById('entry_' + ex.key + '_txt');
+  chk.addEventListener('change', function () {
+    txt.disabled = !chk.checked;
+    if (!chk.checked) txt.value = '';
+  });
+});
+
+var levelOther = document.getElementById('levelOther');
+Array.prototype.forEach.call(document.querySelectorAll('input[name="level"]'), function (r) {
+  r.addEventListener('change', function () {
+    var v = r.value;
+    var isUG = (v.indexOf('本科') === 0);
+    var isPG = (v.indexOf('硕士') === 0);
+    var isOther = (v === '其他');
+
+    // 本科 → 只显示第二部分；硕士 → 只显示第三部分；“其他” → 两个部分都显示，由被试按提示填写
+    document.getElementById('sec-ug').style.display = (isUG || isOther) ? 'block' : 'none';
+    document.getElementById('sec-pg').style.display = (isPG || isOther) ? 'block' : 'none';
+
+    levelOther.disabled = !isOther;
+    if (!isOther) levelOther.value = '';
+  });
+});
+
+//======================================================
+// 3. 工具函数
+//======================================================
+function val(id) {
+  var el = document.getElementById(id);
+  return el ? el.value.trim() : '';
+}
+function checkedVal(name) {
+  var el = document.querySelector('input[name="' + name + '"]:checked');
+  return el ? el.value : '';
+}
+function csvField(v) {
+  return '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"';
+}
+
+//======================================================
+// 4. 提交问卷 → 保存 intake 数据 → 跳转第一个任务
+//======================================================
+document.getElementById('demoSubmitBtn').addEventListener('click', function () {
+  var gender = checkedVal('gender');
+  var age = val('ageInput');
+  var level = checkedVal('level');
+  var levelOtherText = val('levelOther');
+
+  var isUG = level.indexOf('本科') === 0 || level === '其他';
+  var isPG = level.indexOf('硕士') === 0 || level === '其他';
+
+  // ---- 必填项检查 ----
+  var missing = [];
+  if (!gender) missing.push('第 1 题（性别）');
+  var ageNum = parseInt(age, 10);
+  if (!age || !(ageNum >= 1 && ageNum <= 120)) missing.push('第 2 题（年龄，请填写 1–120 之间的数字）');
+  if (!level) missing.push('第 3 题（学习阶段）');
+  else if (level === '其他' && !levelOtherText) missing.push('第 3 题（选择“其他”时请注明）');
+
+  if (isUG && level.indexOf('本科') === 0) {
+    if (!val('ugUni')) missing.push('本科第 4 题（大学名称）');
+    if (!val('ugCountry')) missing.push('本科第 4 题（国家/地区）');
+    if (!val('ugMajor')) missing.push('本科第 5 题（专业）');
+  }
+  if (isPG && level.indexOf('硕士') === 0) {
+    if (!val('pgUni')) missing.push('硕士第 6 题（硕士院校名称）');
+    if (!val('pgCountry')) missing.push('硕士第 6 题（国家/地区）');
+    if (!val('pgMajor')) missing.push('硕士第 7 题（专业或研究方向）');
+  }
+  // “其他”时至少填一部分关键信息
+  if (level === '其他') {
+    var hasUg = val('ugUni') || val('ugMajor');
+    var hasPg = val('pgUni') || val('pgMajor');
+    if (!hasUg && !hasPg) {
+      missing.push('请至少填写本科或硕士相关院校/专业信息');
+    }
+  }
+
+  var errEl = document.getElementById('demoError');
+  if (missing.length) {
+    errEl.textContent = '请完整填写以下必填项后再继续：' + missing.join('、') + '。';
+    errEl.style.display = 'block';
+    window.scrollTo(0, errEl.offsetTop - 80);
+    return;
+  }
+  errEl.style.display = 'none';
+
+  // ---- 入学资格 ----
+  var entry = {};
+  ENTRY_EXAMS.forEach(function (ex) {
+    var chk = document.getElementById('entry_' + ex.key + '_chk');
+    var txt = document.getElementById('entry_' + ex.key + '_txt');
+    entry[ex.key] = (isUG && chk && chk.checked) ? (txt.value.trim() || '已选择（未填写成绩）') : '';
+  });
+
+  screenDemo.classList.remove('active');
+  screenLoading.classList.add('active');
+
+  var tasks = (Flow && Flow.VERSIONS && Flow.VERSIONS[version]) ? Flow.VERSIONS[version] : [];
+  // 例如 ["SJT1","MAPPING","SJT2","INFERENCE","SJT3","ZYTS"]
+
+  // ---- 组装 CSV（只记录被试实际看到的分支；没填的字段为空）----
+  var cols = [
+    ['subject', subjectID],
+    ['version', version],
+    ['task_order', tasks.join('->')],
+    ['consent_time', new Date().toISOString()],
+    ['gender', gender],
+    ['age', age],
+    ['study_level', level],
+    ['study_level_other', levelOtherText],
+
+    // 本科生字段
+    ['ug_university', isUG ? val('ugUni') : ''],
+    ['ug_country', isUG ? val('ugCountry') : ''],
+    ['ug_major', isUG ? val('ugMajor') : ''],
+    ['ug_year1_gpa', isUG ? val('ugGpa') : ''],
+    ['ug_year1_grading_scale', isUG ? val('ugScale') : ''],
+    ['entry_gaokao', entry.gaokao],
+    ['entry_gcse_igcse', entry.gcse],
+    ['entry_alevel', entry.alevel],
+    ['entry_ib', entry.ib],
+    ['entry_sat', entry.sat],
+    ['entry_act', entry.act],
+    ['entry_ap', entry.ap],
+    ['entry_hkdse', entry.hkdse],
+    ['entry_gsat', entry.gsat],
+    ['entry_ast', entry.ast],
+    ['entry_other', entry.other],
+
+    // 研究生字段
+    ['pg_ug_university', isPG ? val('pgUgUni') : ''],
+    ['pg_ug_country', isPG ? val('pgUgCountry') : ''],
+    ['pg_ug_gpa', isPG ? val('pgUgGpa') : ''],
+    ['pg_ug_grading_scale', isPG ? val('pgUgScale') : ''],
+    ['pg_university', isPG ? val('pgUni') : ''],
+    ['pg_country', isPG ? val('pgCountry') : ''],
+    ['pg_major', isPG ? val('pgMajor') : ''],
+    ['pg_gpa', isPG ? val('pgGpa') : ''],
+    ['pg_grading_scale', isPG ? val('pgScale') : ''],
+    ['pg_no_formal_grade', isPG && document.getElementById('pgNoGrade').checked ? '是' : ''],
+    ['pg_alt_grade_type', isPG ? val('pgAltType') : ''],
+    ['pg_alt_grade', isPG ? val('pgAltGrade') : ''],
+    ['pg_alt_grading_scale', isPG ? val('pgAltScale') : '']
+  ];
+
+  var csvContent = cols.map(function (c) { return c[0]; }).join(',') + "\n" +
+                   cols.map(function (c) { return csvField(c[1]); }).join(',') + "\n";
+  var filename = subjectID + "_intake.csv";
+
+  function goToFirstTask() {
+    if (tasks.length === 0 || !Flow || !Flow.buildUrl) {
+      console.error('Flow.VERSIONS 或 Flow.buildUrl 未定义，无法跳转任务。');
+      alert('任务配置异常，请联系研究人员。');
+      return;
+    }
+    // 第 1 个任务：step=0；之后每个任务做完会由 flow.js 带着 subject / version / step 跳到下一个
+    window.location.href = Flow.buildUrl(tasks[0], version, 0, subjectID, "");
+  }
+
+  // 手动上传 intake 数据到 DataPipe（入口页仍是自定义表单，非完整 jsPsych timeline）
+  // 正式认知任务页面请使用 @jspsych/extension-pipe 进行逐 trial / 结束时自动保存
+  fetch("https://pipe.jspsych.org/api/data/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "*/*" },
+    body: JSON.stringify({
+      experimentID: DATAPIPE_EXPERIMENT_ID,
+      filename: filename,
+      data: csvContent
+    })
+  })
+   .then(function (resp) {
+    if (!resp.ok) throw new Error('DataPipe HTTP ' + resp.status);
+    goToFirstTask();
+  })
+  .catch(function (err) {
+    console.error('intake 数据保存失败，已停止进入任务：', err);
+    screenLoading.innerHTML = '<p style="color:#b00">人口统计数据未能成功提交，暂时无法开始实验。请检查网络后刷新页面重试，或联系研究者。</p>';
+  });
+});
+</script>
+</body>
+</html>
